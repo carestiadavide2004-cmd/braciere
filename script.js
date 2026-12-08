@@ -115,6 +115,145 @@
     }
   }
 
+  /* ---------- Scintille e fumo su tutto il sito (canvas fisso) ---------- */
+  // Livello unico, fisso, che non riceve i tocchi. Poche scintille piccole e lente,
+  // 2-3 sbuffi di fumo che salgono dal basso. Sul telefono la metà. Pausa a scheda nascosta.
+  const ambient = document.getElementById('ambient');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (ambient && !reduceMotion.matches) {
+    const ctx = ambient.getContext('2d');
+    const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
+    let w = 0, h = 0, sparks = [], puffs = [], rafId = 0, last = 0, lastWidth = 0;
+
+    // Sprite pre-disegnati una volta sola: niente gradienti ricalcolati a ogni fotogramma
+    const makeCanvas = (size) => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
+    const sparkSprites = [22, 32, 42].map((hue) => {
+      const c = makeCanvas(32), g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, `hsla(${hue + 20}, 100%, 88%, 1)`);
+      gr.addColorStop(0.12, `hsla(${hue + 8}, 100%, 66%, 0.9)`);
+      gr.addColorStop(0.35, `hsla(${hue}, 95%, 50%, 0.28)`);
+      gr.addColorStop(1, `hsla(${hue - 8}, 90%, 40%, 0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+      return c;
+    });
+    // Fumo: tanti batuffoli morbidi sovrapposti -> forma irregolare, non un cerchio piatto
+    const smokeSprites = [0, 1, 2].map(() => {
+      const S = 256, c = makeCanvas(S), g = c.getContext('2d');
+      // batuffoli sparsi lungo una colonna che si allarga verso l'alto, senza un centro chiaro
+      for (let i = 0; i < 34; i++) {
+        const v = Math.random();                       // 0 = base, 1 = cima
+        const x = S / 2 + (Math.random() - 0.5) * S * (0.18 + v * 0.42);
+        const y = S * (0.86 - v * 0.7);
+        const r = S * (0.06 + Math.random() * 0.1 + v * 0.06);
+        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+        const tone = 150 + Math.random() * 30;
+        gr.addColorStop(0, `rgba(${tone + 18}, ${tone + 6}, ${tone - 8}, 0.075)`);
+        gr.addColorStop(0.5, `rgba(${tone}, ${tone - 10}, ${tone - 22}, 0.03)`);
+        gr.addColorStop(1, 'rgba(160, 145, 130, 0)');
+        g.fillStyle = gr; g.fillRect(0, 0, S, S);
+      }
+      return c;
+    });
+
+    const spawnSpark = (initial) => ({
+      x: Math.random() * w,
+      y: initial ? Math.random() * h : h + 8,
+      size: (Math.random() < 0.15 ? 2.2 : 1) * (5 + Math.random() * 5),
+      vy: -(0.22 + Math.random() * 0.38),
+      vx: (Math.random() - 0.5) * 0.25,
+      phase: Math.random() * Math.PI * 2,
+      life: initial ? Math.random() * 400 : 0,
+      maxLife: 520 + Math.random() * 420,
+      sprite: sparkSprites[(Math.random() * 3) | 0]
+    });
+    const spawnPuff = (initial) => {
+      const base = Math.max(w, h) * (isPhone() ? 0.34 : 0.3);
+      const maxLife = 1100 + Math.random() * 500;
+      return {
+        x: w * (0.12 + Math.random() * 0.76),
+        y: h + base * 0.35,
+        size: base * (0.8 + Math.random() * 0.4),
+        grow: 0.0009 + Math.random() * 0.0006,
+        vy: -(0.28 + Math.random() * 0.14),
+        sway: 18 + Math.random() * 26,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() < 0.5 ? -1 : 1) * (0.0012 + Math.random() * 0.0012),
+        life: initial ? Math.random() * maxLife * 0.8 : 0,
+        maxLife,
+        sprite: smokeSprites[(Math.random() * 3) | 0],
+        sprite2: smokeSprites[(Math.random() * 3) | 0]
+      };
+    };
+
+    const init = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, isPhone() ? 1.5 : 2);
+      w = ambient.clientWidth; h = ambient.clientHeight; lastWidth = w;
+      ambient.width = Math.round(w * dpr); ambient.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const phone = isPhone();
+      sparks = Array.from({ length: phone ? 15 : 30 }, () => spawnSpark(true));
+      puffs = Array.from({ length: phone ? 2 : 3 }, () => {
+        const p = spawnPuff(true); p.y += p.vy * p.life; return p; // sbuffi già a metà strada, sfalsati
+      });
+    };
+
+    const draw = (now) => {
+      const dt = last ? Math.min((now - last) / 16.667, 3) : 1; // stessa velocità a 60 e 120 Hz
+      last = now;
+      ctx.clearRect(0, 0, w, h);
+
+      // fumo
+      ctx.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < puffs.length; i++) {
+        const p = puffs[i];
+        p.life += dt; p.phase += 0.006 * dt; p.rot += p.vrot * dt;
+        p.y += p.vy * dt; p.size *= 1 + p.grow * dt;
+        const t = p.life / p.maxLife;
+        if (t >= 1 || p.y < -p.size) { puffs[i] = spawnPuff(false); continue; }
+        const x = p.x + Math.sin(p.phase) * p.sway;
+        ctx.globalAlpha = Math.pow(Math.sin(t * Math.PI), 1.6) * 0.5;
+        // due strati che ruotano in senso opposto: il fumo "si arrotola" mentre sale
+        // rotazione piccola (oscilla, non gira su sé stesso): il pennacchio resta verticale
+        const tilt = Math.sin(p.rot) * 0.35;
+        ctx.save(); ctx.translate(x, p.y); ctx.rotate(tilt); ctx.scale(0.8, 1.25);
+        ctx.drawImage(p.sprite, -p.size / 2, -p.size / 2, p.size, p.size);
+        ctx.rotate(-tilt * 1.6); ctx.scale(-1.15, 0.85);
+        ctx.drawImage(p.sprite2, -p.size / 2, -p.size * 0.62, p.size, p.size);
+        ctx.restore();
+      }
+
+      // scintille
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        s.life += dt; s.phase += 0.02 * dt;
+        s.x += (s.vx + Math.sin(s.phase) * 0.22) * dt;
+        s.y += s.vy * dt;
+        const t = s.life / s.maxLife;
+        if (t >= 1 || s.y < -20) { sparks[i] = spawnSpark(false); continue; }
+        ctx.globalAlpha = Math.sin(t * Math.PI) * (0.6 + Math.sin(s.phase * 3) * 0.15);
+        ctx.drawImage(s.sprite, s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+      }
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(draw);
+    };
+
+    const start = () => { if (!rafId) { last = 0; rafId = requestAnimationFrame(draw); } };
+    const stop = () => { cancelAnimationFrame(rafId); rafId = 0; };
+
+    init();
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    // ricalcolo solo se cambia la larghezza (non quando si apre la tastiera o la barra di Safari)
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { if (ambient.clientWidth !== lastWidth) init(); }, 200);
+    });
+    reduceMotion.addEventListener?.('change', (e) => { if (e.matches) { stop(); ctx.clearRect(0, 0, w, h); } });
+  }
+
   /* ---------- Modale telefono ("Prenota") ---------- */
   const callModal = document.getElementById('callModal');
   const copyBtn = document.getElementById('copyPhone');
