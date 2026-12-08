@@ -9,7 +9,8 @@
   <link rel="preload" href="assets/fonts/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/bodoni-moda-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="assets/video/hero-braciere-poster.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/video/hero-braciere-poster.webp" media="(max-width: 767px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/video/hero-braciere-desktop-poster.webp" media="(min-width: 768px)" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -42,14 +43,16 @@
 
     <!-- ============ HERO ============ -->
     <section class="hero" aria-label="Benvenuti da Braciere">
-      <div class="hero__fireglow" aria-hidden="true"></div>
-
       <figure class="hero__media">
+        <!-- Il browser usa la prima sorgente adatta: scarica un solo video.
+             Orizzontale da 768px, verticale sotto; con movimento ridotto nessuno (resta il poster).
+             Il poster (ultimo fotogramma) è lo sfondo CSS di .hero__media, diverso per schermo. -->
         <video class="hero__video" id="heroVideo" autoplay muted playsinline preload="auto" disablepictureinpicture
-               poster="assets/video/hero-braciere-poster.webp" width="1080" height="1920"
                aria-label="Una bistecca sulla brace di legna; la telecamera si allontana seguendo il fumo">
-          <source src="assets/video/hero-braciere.webm" type="video/webm" media="(prefers-reduced-motion: no-preference)">
-          <source src="assets/video/hero-braciere.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+          <source src="assets/video/hero-braciere-desktop.webm" type="video/webm" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+          <source src="assets/video/hero-braciere-desktop.mp4" type="video/mp4" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)">
+          <source src="assets/video/hero-braciere.webm" type="video/webm" media="(max-width: 767px) and (prefers-reduced-motion: no-preference)">
+          <source src="assets/video/hero-braciere.mp4" type="video/mp4" media="(max-width: 767px) and (prefers-reduced-motion: no-preference)">
         </video>
       </figure>
       <div class="hero__shade" aria-hidden="true"></div>

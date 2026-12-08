@@ -306,7 +306,6 @@ img.ph[data-parallax] { inset: -14% 0; height: 128%; transition: filter 0.8s var
     rgba(18, 18, 18, 0.55) 0%, rgba(18, 18, 18, 0) 16%,
     rgba(18, 18, 18, 0) 55%, rgba(18, 18, 18, 0.72) 78%, rgba(18, 18, 18, 0.94) 100%);
 }
-.hero__fireglow { display: none; }
 .hero__content {
   padding: 0 var(--gutter) calc(2.2rem + env(safe-area-inset-bottom));
   text-align: left;
@@ -412,77 +411,55 @@ img.ph[data-parallax] { inset: -14% 0; height: 128%; transition: filter 0.8s var
   .hero__cta .btn { width: 100%; }
 }
 
-/* Hero, computer (da 768px): testi a sinistra, video verticale a destra */
+/* Hero, computer (da 768px): video orizzontale a tutta pagina, testi sopra a sinistra */
 @media (min-width: 768px) {
   .hero {
-    --hero-video-w: min(42vw, calc((100svh - 10rem) * 9 / 16), 30rem);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--hero-video-w);
-    grid-template-rows: 1fr auto;
-    column-gap: clamp(2rem, 6vw, 7rem);
-    padding: clamp(6rem, 13vh, 8rem) max(var(--gutter), (100% - 1320px) / 2) 0;
-    background: radial-gradient(ellipse 70% 60% at 0% 100%, rgba(92, 26, 26, 0.28), transparent 70%), var(--black);
+    justify-content: center;
+    padding: clamp(6rem, 13vh, 8rem) var(--gutter) 0;
   }
   .hero__media {
-    position: relative;
-    inset: auto;
-    z-index: 0;
-    grid-column: 2;
-    grid-row: 1 / -1;
-    align-self: center;
-    width: var(--hero-video-w);
-    aspect-ratio: 9 / 16;
-    margin-bottom: clamp(1.5rem, 4vh, 3rem);
-    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+    background-image: url("assets/video/hero-braciere-desktop-poster.webp");
+    /* stesso spostamento del video, così poster e ultimo fotogramma coincidono */
+    background-position: var(--hero-pos-x) center;
   }
-  /* cornice sottile color rame, sfalsata verso il basso a sinistra */
-  .hero__media::before {
-    content: "";
-    position: absolute;
-    inset: 1.1rem 1.1rem -1.1rem -1.1rem;
-    border: 1px solid rgba(184, 115, 51, 0.45);
-    z-index: -1;
-    pointer-events: none;
+  .hero__media, .hero__video {
+    /* video 16:9 in "cover": su schermi più stretti del 16:9 lo sposto verso destra
+       (bistecca al ~74% della larghezza) per lasciare libero lo spazio del testo, senza mai scoprire i bordi */
+    --hero-video-w: max(100vw, 100svh * 16 / 9);
+    --hero-pos-x: clamp(100vw - var(--hero-video-w), 74vw - var(--hero-video-w) / 2, 0px);
   }
-  .hero__shade { display: none; }
-  .hero__fireglow {
-    display: block;
-    position: absolute;
-    left: 20%; bottom: -30%;
-    width: 80%; height: 70%;
-    transform: translateX(-50%);
-    z-index: -1;
-    background: radial-gradient(ellipse at center, rgba(232, 120, 40, 0.22), rgba(92, 26, 26, 0.18) 45%, transparent 70%);
-    pointer-events: none;
-    animation: flicker 5s ease-in-out infinite;
+  .hero__video { object-position: var(--hero-pos-x) center; }
+  .hero__shade {
+    background:
+      linear-gradient(90deg, rgba(14, 12, 11, 0.9) 0%, rgba(14, 12, 11, 0.72) 26%, rgba(14, 12, 11, 0.3) 46%, rgba(14, 12, 11, 0) 62%),
+      linear-gradient(180deg, rgba(14, 12, 11, 0.55) 0%, rgba(14, 12, 11, 0) 18%, rgba(14, 12, 11, 0) 80%, rgba(18, 18, 18, 0.65) 100%);
   }
   .hero__content {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: center;
+    margin-block: auto;
     padding: 0;
-    max-width: 40rem;
+    max-width: min(40rem, 46vw);
   }
-  .hero__title { font-size: clamp(2.4rem, 0.4rem + 4.8vw, 6.2rem); }
-  .hero__subtitle { margin: 0 0 2.6rem; max-width: 30rem; }
+  /* tablet: il testo occupa metà schermo, quindi il gradiente arriva più in là */
+  @media (max-width: 1199px) {
+    .hero__shade {
+      background:
+        linear-gradient(90deg, rgba(14, 12, 11, 0.92) 0%, rgba(14, 12, 11, 0.82) 32%, rgba(14, 12, 11, 0.5) 50%, rgba(14, 12, 11, 0) 70%),
+        linear-gradient(180deg, rgba(14, 12, 11, 0.55) 0%, rgba(14, 12, 11, 0) 18%, rgba(14, 12, 11, 0) 80%, rgba(18, 18, 18, 0.65) 100%);
+    }
+  }
+  .hero__title { font-size: clamp(2.6rem, 0.6rem + 4.2vw, 5.4rem); }
+  .hero__subtitle { margin: 0 0 2.6rem; max-width: 30rem; color: rgba(240, 230, 216, 0.8); }
   .hero__cta { justify-content: flex-start; }
   .hero__scroll {
-    grid-column: 1;
-    grid-row: 2;
-    justify-self: start;
+    align-self: flex-start;
     align-items: flex-start;
     padding-left: 0;
   }
-}
-@keyframes flicker {
-  0%, 100% { opacity: 0.75; transform: translateX(-50%) scale(1); }
-  45% { opacity: 1; transform: translateX(-50%) scale(1.05); }
 }
 
 /* Movimento ridotto: solo il poster (ultimo fotogramma) */
 @media (prefers-reduced-motion: reduce) {
   .hero__video { visibility: hidden; }
-  .hero__fireglow { animation: none; }
 }
 
 /* =========================================================
