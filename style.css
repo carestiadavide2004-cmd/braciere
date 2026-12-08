@@ -2,6 +2,29 @@
    BRACIERE — Braceria d'autore
    ========================================================= */
 
+/* ---------- Font locali (variabili, sottoinsieme latin) ---------- */
+@font-face {
+  font-family: "Bodoni Moda";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("assets/fonts/bodoni-moda.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  font-style: italic;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("assets/fonts/bodoni-moda-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url("assets/fonts/manrope.woff2") format("woff2");
+}
+
 :root {
   --black: #121212;
   --black-2: #181514;
@@ -234,66 +257,50 @@ img.ph[data-parallax] { inset: -14% 0; height: 128%; transition: filter 0.8s var
 /* =========================================================
    HERO
    ========================================================= */
+/* Telefono (fino a 767px): video verticale a tutto schermo, testi in basso */
 .hero {
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  justify-content: flex-end;
   overflow: hidden;
   isolation: isolate;
+  background: var(--black);
 }
 .hero__media {
   position: absolute;
-  inset: -10% 0;
+  inset: 0;
   z-index: -3;
-  will-change: transform;
+  margin: 0;
+  /* il poster è l'ultimo fotogramma: resta come sfondo se il video non parte */
+  background: var(--black-2) url("assets/video/hero-braciere-poster.webp") center / cover no-repeat;
 }
-.hero__media .ph { animation: heroZoom 18s var(--ease) forwards; }
-@keyframes heroZoom { from { transform: scale(1.15); } to { transform: scale(1); } }
-.hero__vignette {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background:
-    radial-gradient(ellipse at 50% 50%, rgba(12, 10, 9, 0.45) 0%, rgba(12, 10, 9, 0.6) 55%, rgba(12, 10, 9, 0.92) 100%),
-    linear-gradient(180deg, rgba(18, 18, 18, 0.7) 0%, transparent 28%, transparent 62%, var(--black) 100%);
-}
-.hero__fireglow {
-  position: absolute;
-  left: 50%; bottom: -25%;
-  width: 140%; height: 60%;
-  transform: translateX(-50%);
-  z-index: -2;
-  background: radial-gradient(ellipse at center, rgba(232, 120, 40, 0.38), rgba(92, 26, 26, 0.25) 45%, transparent 70%);
-  mix-blend-mode: screen;
-  animation: flicker 4s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes flicker {
-  0%, 100% { opacity: 0.75; transform: translateX(-50%) scale(1); }
-  20% { opacity: 1; }
-  45% { opacity: 0.6; transform: translateX(-50%) scale(1.04); }
-  70% { opacity: 0.95; }
-}
-.hero__embers {
-  position: absolute;
-  inset: 0;
+.hero__video {
+  display: block;
   width: 100%;
   height: 100%;
-  z-index: -1;
+  object-fit: cover;
+  object-position: center;
+}
+.hero__shade {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
   pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(18, 18, 18, 0.55) 0%, rgba(18, 18, 18, 0) 16%,
+    rgba(18, 18, 18, 0) 55%, rgba(18, 18, 18, 0.72) 78%, rgba(18, 18, 18, 0.94) 100%);
 }
+.hero__fireglow { display: none; }
 .hero__content {
-  margin-block: auto;               /* centrato verticalmente nello spazio libero */
-  text-align: center;
-  padding: 8rem var(--gutter) 2.5rem;
-  max-width: 1100px;
+  padding: 0 var(--gutter) calc(2.2rem + env(safe-area-inset-bottom));
+  text-align: left;
 }
-.hero__eyebrow { justify-content: center; opacity: 0; animation: fadeUp 1.2s var(--ease) 0.3s forwards; }
+.hero__eyebrow { opacity: 0; animation: fadeUp 1.2s var(--ease) 0.3s forwards; }
 .hero__eyebrow::after {
-  content: "";
+  content: none;
   width: 2.2rem;
   height: 1px;
   background: linear-gradient(270deg, transparent, var(--copper));
@@ -379,6 +386,91 @@ img.ph[data-parallax] { inset: -14% 0; height: 128%; transition: filter 0.8s var
   animation: drip 2.2s var(--ease-in-out) infinite;
 }
 @keyframes drip { to { top: 110%; } }
+
+/* Hero, telefono: solo titolo e "Prenota" sopra il video */
+@media (max-width: 767px) {
+  .hero__subtitle,
+  .hero__menu,
+  .hero__scroll { display: none; }
+  .hero__eyebrow { display: none; }
+  .hero__content { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+  .hero__title { font-size: clamp(2.2rem, 1.1rem + 4.4vw, 3.2rem); margin-bottom: 1.3rem; }
+  .hero__cta { justify-content: flex-start; }
+  .hero__cta .btn { width: 100%; }
+}
+
+/* Hero, computer (da 768px): testi a sinistra, video verticale a destra */
+@media (min-width: 768px) {
+  .hero {
+    --hero-video-w: min(42vw, calc((100svh - 10rem) * 9 / 16), 30rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--hero-video-w);
+    grid-template-rows: 1fr auto;
+    column-gap: clamp(2rem, 6vw, 7rem);
+    padding: clamp(6rem, 13vh, 8rem) max(var(--gutter), (100% - 1320px) / 2) 0;
+    background: radial-gradient(ellipse 70% 60% at 0% 100%, rgba(92, 26, 26, 0.28), transparent 70%), var(--black);
+  }
+  .hero__media {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    width: var(--hero-video-w);
+    aspect-ratio: 9 / 16;
+    margin-bottom: clamp(1.5rem, 4vh, 3rem);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+  }
+  /* cornice sottile color rame, sfalsata verso il basso a sinistra */
+  .hero__media::before {
+    content: "";
+    position: absolute;
+    inset: 1.1rem 1.1rem -1.1rem -1.1rem;
+    border: 1px solid rgba(184, 115, 51, 0.45);
+    z-index: -1;
+    pointer-events: none;
+  }
+  .hero__shade { display: none; }
+  .hero__fireglow {
+    display: block;
+    position: absolute;
+    left: 20%; bottom: -30%;
+    width: 80%; height: 70%;
+    transform: translateX(-50%);
+    z-index: -1;
+    background: radial-gradient(ellipse at center, rgba(232, 120, 40, 0.22), rgba(92, 26, 26, 0.18) 45%, transparent 70%);
+    pointer-events: none;
+    animation: flicker 5s ease-in-out infinite;
+  }
+  .hero__content {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    padding: 0;
+    max-width: 40rem;
+  }
+  .hero__title { font-size: clamp(2.4rem, 0.4rem + 4.8vw, 6.2rem); }
+  .hero__subtitle { margin: 0 0 2.6rem; max-width: 30rem; }
+  .hero__cta { justify-content: flex-start; }
+  .hero__scroll {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    align-items: flex-start;
+    padding-left: 0;
+  }
+}
+@keyframes flicker {
+  0%, 100% { opacity: 0.75; transform: translateX(-50%) scale(1); }
+  45% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+}
+
+/* Movimento ridotto: solo il poster (ultimo fotogramma) */
+@media (prefers-reduced-motion: reduce) {
+  .hero__video { visibility: hidden; }
+  .hero__fireglow { animation: none; }
+}
 
 /* =========================================================
    SEZIONI GENERICHE
@@ -1353,10 +1445,8 @@ img.ph[data-parallax] { inset: -14% 0; height: 128%; transition: filter 0.8s var
   .frame--tall { width: 86%; }
   .frame--small { width: 56%; }
   .lightbox__nav { top: auto; bottom: 1.4rem; transform: none; }
-  .hero__cta .btn { width: 100%; }
 }
 
 @media (max-height: 620px) {
   .hero__scroll { display: none; }
-  .hero__content { padding-bottom: 3rem; }
 }

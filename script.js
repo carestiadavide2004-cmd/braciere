@@ -95,89 +95,24 @@
   window.addEventListener('resize', onScroll);
   onScroll();
 
-  /* ---------- Braci ardenti (canvas) ---------- */
-  const canvas = document.getElementById('embers');
-  if (canvas) {
-    const ctx = canvas.getContext('2d');
-    const hero = canvas.parentElement;
-    let w, h, dpr, particles = [], running = true, rafId;
-
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = hero.clientWidth;
-      h = hero.clientHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    const spawn = (initial) => ({
-      x: Math.random() * w,
-      y: initial ? Math.random() * h : h + 10,
-      r: Math.random() < 0.12 ? Math.random() * 1.6 + 2 : Math.random() * 1.6 + 0.6,
-      vy: -(Math.random() * 0.9 + 0.35),
-      vx: (Math.random() - 0.5) * 0.35,
-      life: 0,
-      maxLife: Math.random() * 520 + 260,
-      phase: Math.random() * Math.PI * 2,
-      hue: 18 + Math.random() * 22 // dall'arancio brace all'ambra
-    });
-
-    const count = () => Math.round(Math.min(140, Math.max(45, w / 11)));
-
-    const init = () => {
-      resize();
-      particles = Array.from({ length: count() }, () => spawn(true));
-    };
-
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        p.life++;
-        p.phase += 0.02;
-        p.x += p.vx + Math.sin(p.phase) * 0.35;
-        p.y += p.vy;
-
-        const t = p.life / p.maxLife;
-        // brillano, poi si spengono salendo
-        const alpha = Math.sin(Math.min(t, 1) * Math.PI) * (0.8 + Math.sin(p.phase * 3) * 0.2);
-        if (t >= 1 || p.y < -20) { particles[i] = spawn(false); continue; }
-
-        const glow = p.r * 6;
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glow);
-        g.addColorStop(0, `hsla(${p.hue + 15}, 100%, 75%, ${alpha})`);
-        g.addColorStop(0.25, `hsla(${p.hue}, 95%, 55%, ${alpha * 0.55})`);
-        g.addColorStop(1, `hsla(${p.hue - 8}, 90%, 40%, 0)`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, glow, 0, Math.PI * 2);
-        ctx.fill();
-        // nucleo incandescente
-        ctx.fillStyle = `hsla(${p.hue + 25}, 100%, 85%, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalCompositeOperation = 'source-over';
-      if (running) rafId = requestAnimationFrame(draw);
-    };
-
-    init();
-    draw();
-
-    let resizeTimer;
-    window.addEventListener('resize', () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(init, 200);
-    });
-
-    // Pausa quando l'hero non è visibile (risparmio CPU/batteria)
-    new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !running) { running = true; draw(); }
-      else if (!entry.isIntersecting) { running = false; cancelAnimationFrame(rafId); }
-    }).observe(hero);
+  /* ---------- Video della hero ---------- */
+  // Parte da solo, una volta sola, e resta fermo sull'ultimo fotogramma.
+  // Il poster è proprio l'ultimo fotogramma: con movimento ridotto si vede solo quello.
+  const heroVideo = document.getElementById('heroVideo');
+  if (heroVideo) {
+    heroVideo.loop = false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      heroVideo.removeAttribute('autoplay');
+      heroVideo.pause(); // le sorgenti hanno media="(prefers-reduced-motion: no-preference)": il video non si scarica
+    } else {
+      heroVideo.muted = true;
+      const p = heroVideo.play();
+      if (p && p.catch) p.catch(() => {}); // autoplay bloccato: resta il poster
+      heroVideo.addEventListener('ended', () => {
+        heroVideo.pause();
+        heroVideo.classList.add('is-ended');
+      });
+    }
   }
 
   /* ---------- Modale telefono ("Prenota") ---------- */

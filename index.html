@@ -6,9 +6,10 @@
   <title>Braciere — Braceria d'autore</title>
   <meta name="description" content="Braciere, braceria fine-dining: carni pregiate selezionate, cottura alla brace di legna, cantina d'abbinamento.">
   <meta name="theme-color" content="#121212">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400;1,6..96,500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/bodoni-moda-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/video/hero-braciere-poster.webp" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -38,12 +39,17 @@
 
     <!-- ============ HERO ============ -->
     <section class="hero" aria-label="Benvenuti da Braciere">
-      <div class="hero__media" data-parallax="0.35">
-        <img class="ph" src="img/hero.jpg" alt="Bistecca spessa sulla griglia, fiamme vive e braci incandescenti nella penombra" fetchpriority="high" decoding="async">
-      </div>
-      <div class="hero__vignette" aria-hidden="true"></div>
       <div class="hero__fireglow" aria-hidden="true"></div>
-      <canvas class="hero__embers" id="embers" aria-hidden="true"></canvas>
+
+      <figure class="hero__media">
+        <video class="hero__video" id="heroVideo" autoplay muted playsinline preload="auto" disablepictureinpicture
+               poster="assets/video/hero-braciere-poster.webp" width="1080" height="1920"
+               aria-label="Una bistecca sulla brace di legna; la telecamera si allontana seguendo il fumo">
+          <source src="assets/video/hero-braciere.webm" type="video/webm" media="(prefers-reduced-motion: no-preference)">
+          <source src="assets/video/hero-braciere.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+        </video>
+      </figure>
+      <div class="hero__shade" aria-hidden="true"></div>
 
       <div class="hero__content">
         <p class="eyebrow hero__eyebrow">Braceria d'autore</p>
@@ -54,8 +60,8 @@
         </h1>
         <p class="hero__subtitle">Tagli scelti, legna di quercia e il tempo giusto. Una cucina che parla la lingua più antica: quella della fiamma.</p>
         <div class="hero__cta">
-          <a href="#carni" class="btn">Scopri il menu</a>
-          <a href="#prenota" class="btn btn--ghost" data-call>Prenota un tavolo</a>
+          <a href="#prenota" class="btn" data-call>Prenota</a>
+          <a href="#carni" class="btn btn--ghost hero__menu">Scopri il menu</a>
         </div>
       </div>
 
